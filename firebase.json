@@ -10,6 +10,10 @@
       "firestore.rules",
       "firestore.indexes.json",
       ".firebaserc",
+      ".git/**",
+      "**/.git/**",
+      ".firebase/**",
+      "**/.firebase/**",
       "**/.*",
       "**/node_modules/**"
     ]

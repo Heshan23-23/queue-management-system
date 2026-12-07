@@ -134,9 +134,6 @@ function enableVoiceAnnouncements() {
   voiceEnabled = true;
   updateVoiceControls();
   setVoiceStatus(hasAllAnnouncementVoices() ? "" : "voiceLanguageWarning");
-  speakPhrase(translate("voiceEnabled"), ANNOUNCEMENT_LANGUAGES.find(
-    ({ code }) => code === currentLanguage
-  )?.locale || "en-LK");
   flushPendingAnnouncements();
 }
 
