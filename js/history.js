@@ -7,11 +7,13 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs
+  getDocs,
+  query,
+  where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js?v=operator-auth";
 import { TASKS, getTaskName } from "./tasks-config.js?v=multilingual";
-import { OPERATOR_TRANSLATIONS } from "./operator-translations.js?v=operator-auth";
+import { OPERATOR_TRANSLATIONS } from "./operator-translations.js?v=counter-release-v1";
 
 const languageSelect = document.querySelector("#history-language-select");
 const counterSelect = document.querySelector("#history-counter-select");
@@ -181,17 +183,27 @@ async function loadHistoryForUser(user) {
       showHistoryAuthentication(translate("missingOperatorProfile"));
       return;
     }
-    if (!counterSnapshot.exists() || counterSnapshot.data().operatorUid !== user.uid) {
+    if (!counterSnapshot.exists()) {
       showHistoryAuthentication(translate("historyNotOwner"));
       return;
     }
 
-    const historySnapshot = await getDocs(collection(db, "counters", counterId, "sessions"));
+    const counterData = counterSnapshot.data();
+    const ownsCounter = counterData.operatorUid === user.uid;
+    const profileName = String(profileSnapshot.data().name || "");
+    const sessionsCollection = collection(db, "counters", counterId, "sessions");
+    const historySnapshot = await getDocs(ownsCounter
+      ? sessionsCollection
+      : query(sessionsCollection, where("providerUid", "==", user.uid)));
     const savedSessions = historySnapshot.docs
       .map((sessionDoc) => sessionDoc.data())
-      .filter((session) => session.status !== "active");
-    const previousSessions = Array.isArray(counterSnapshot.data().sessionHistory)
-      ? counterSnapshot.data().sessionHistory.filter((session) => session.status !== "active")
+      .filter((session) => session.status !== "active" &&
+        (session.providerUid === user.uid ||
+          (!session.providerUid && ownsCounter && session.providerName === profileName)));
+    const previousSessions = Array.isArray(counterData.sessionHistory)
+      ? counterData.sessionHistory.filter((session) => session.status !== "active" &&
+        (session.providerUid === user.uid ||
+          (!session.providerUid && ownsCounter && session.providerName === profileName)))
       : [];
     const sessionIds = new Set(savedSessions.map((session) => session.sessionId).filter(Boolean));
     sessions = [...savedSessions, ...previousSessions.filter((session) =>

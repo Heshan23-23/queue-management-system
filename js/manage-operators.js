@@ -22,7 +22,7 @@ import {
   where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js?v=operator-management-v6";
-import { MANAGEMENT_TRANSLATIONS } from "./manage-operators-translations.js?v=operator-management-v7";
+import { MANAGEMENT_TRANSLATIONS } from "./manage-operators-translations.js?v=operator-management-v8";
 import { COUNTERS } from "./tasks-config.js?v=operator-management-v5";
 
 const ADMIN_EMAIL = "admin@abansgroup.com";
@@ -58,7 +58,7 @@ let language = languageSelect.value;
 let currentUser = null;
 let operators = [];
 let editingOperator = null;
-let counterAssignments = new Map();
+let activeCounterByOperator = new Map();
 let unsubscribeCounters = null;
 
 function translate(key, values = {}) {
@@ -127,9 +127,9 @@ function createOperatorCard(operator) {
       "p",
       "operator-management-meta",
       `${translate("currentCounter")}: ${
-        (counterAssignments.get(operator.uid) || [])
+        (activeCounterByOperator.get(operator.uid) || [])
           .map((number) => translate("counterNumber", { number }))
-          .join(", ") || translate("notAssigned")
+          .join(", ") || translate("notAtCounter")
       }`
     ),
     createText(
@@ -178,14 +178,18 @@ function renderOperators() {
 function watchCounterAssignments() {
   unsubscribeCounters?.();
   unsubscribeCounters = onSnapshot(collection(db, "counters"), (snapshot) => {
-    counterAssignments = new Map();
+    activeCounterByOperator = new Map();
     snapshot.docs.forEach((counterDoc) => {
-      const ownerUid = counterDoc.data().operatorUid;
+      const data = counterDoc.data();
+      const ownerUid = data.operatorUid;
       const counter = COUNTERS.find((item) => item.id === counterDoc.id);
-      if (typeof ownerUid !== "string" || !counter) return;
-      const assignedCounters = counterAssignments.get(ownerUid) || [];
-      assignedCounters.push(counter.number);
-      counterAssignments.set(ownerUid, assignedCounters);
+      const lastSeenAt = data.activeSessionLastSeenAt?.toMillis?.() || 0;
+      const sessionIsActive = Boolean(data.activeSessionId) &&
+        Date.now() - lastSeenAt < 120_000;
+      if (typeof ownerUid !== "string" || !counter || !sessionIsActive) return;
+      const activeCounters = activeCounterByOperator.get(ownerUid) || [];
+      activeCounters.push(counter.number);
+      activeCounterByOperator.set(ownerUid, activeCounters);
     });
     renderOperators();
   }, (error) => {
@@ -529,7 +533,7 @@ async function removeOperator(operator) {
 function showSignIn() {
   unsubscribeCounters?.();
   unsubscribeCounters = null;
-  counterAssignments = new Map();
+  activeCounterByOperator = new Map();
   currentUser = null;
   loginForm.hidden = false;
   dashboard.hidden = true;

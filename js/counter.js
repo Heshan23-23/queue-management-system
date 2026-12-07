@@ -19,7 +19,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js?v=operator-auth";
 import { COUNTERS, TASKS, getTaskName } from "./tasks-config.js?v=multilingual";
-import { OPERATOR_TRANSLATIONS } from "./operator-translations.js?v=operator-auth";
+import { OPERATOR_TRANSLATIONS } from "./operator-translations.js?v=counter-release-v1";
 
 const loginPanel = document.querySelector("#operator-login");
 const dashboard = document.querySelector("#operator-dashboard");
@@ -635,7 +635,10 @@ async function openDashboard(event) {
     const publicAssignmentRef = doc(db, "publicCounterAssignments", counter.id);
     const requestedTasks = getSelectedLoginTasks();
     const result = await runTransaction(db, async (transaction) => {
-      const counterSnapshot = await transaction.get(counterRef);
+      const [counterSnapshot, publicAssignmentSnapshot] = await Promise.all([
+        transaction.get(counterRef),
+        transaction.get(publicAssignmentRef)
+      ]);
       const existing = counterSnapshot.exists()
         ? counterSnapshot.data()
         : {
@@ -646,21 +649,8 @@ async function openDashboard(event) {
           currentTask: null,
           currentTaskId: null
         };
-      const ownerUid = existing.operatorUid || "";
-      const legacyOwnerKey = existing.operatorNameKey || "";
-      if (ownerUid && ownerUid !== credential.user.uid) {
-        return { status: "reserved", ownerName: existing.operatorName || "" };
-      }
-      if (!ownerUid && legacyOwnerKey &&
-          (legacyOwnerKey !== nameKey || existing.operatorName !== profile.name)) {
-        return { status: "reserved", ownerName: existing.operatorName || "" };
-      }
-
-      const isFirstAssignment = !ownerUid && !legacyOwnerKey;
-      const tasks = isFirstAssignment ? requestedTasks : existing.supportedTasks;
-      if (!Array.isArray(tasks) || tasks.length !== 4 ||
-          new Set(tasks).size !== 4 || tasks.some((taskId) => !TASKS.some((task) => task.id === taskId))) {
-        return { status: "invalid-tasks" };
+      if (existing.status === "busy" || existing.currentToken != null) {
+        return { status: "counter-busy" };
       }
 
       let staleSessionSnapshot;
@@ -674,7 +664,15 @@ async function openDashboard(event) {
         staleSessionSnapshot = await transaction.get(staleSessionRef);
       }
 
-      const assignedName = existing.operatorName || profile.name;
+      const assignedTasks = publicAssignmentSnapshot.exists()
+        ? publicAssignmentSnapshot.data().supportedTasks
+        : requestedTasks;
+      const tasks = Array.isArray(assignedTasks) ? assignedTasks : [];
+      if (!Array.isArray(tasks) || tasks.length !== 4 ||
+          new Set(tasks).size !== 4 || tasks.some((taskId) => !TASKS.some((task) => task.id === taskId))) {
+        return { status: "invalid-tasks" };
+      }
+
       if (staleSessionSnapshot?.exists() && staleSessionSnapshot.data().status === "active") {
         transaction.update(staleSessionRef, {
           status: "interrupted",
@@ -683,7 +681,8 @@ async function openDashboard(event) {
       }
       transaction.set(sessionRef, {
         counterNumber: counter.number,
-        providerName: assignedName,
+        providerUid: credential.user.uid,
+        providerName: profile.name,
         supportedTasks: tasks,
         status: "active",
         startedAt: serverTimestamp(),
@@ -694,8 +693,8 @@ async function openDashboard(event) {
       transaction.set(counterRef, {
         ...existing,
         operatorUid: credential.user.uid,
-        operatorName: assignedName,
-        operatorNameKey: existing.operatorNameKey || nameKey,
+        operatorName: profile.name,
+        operatorNameKey: nameKey,
         supportedTasks: tasks,
         activeSessionId: sessionId,
         activeSessionLastSeenAt: serverTimestamp()
@@ -704,22 +703,18 @@ async function openDashboard(event) {
         counterNumber: counter.number,
         supportedTasks: tasks
       });
-      return { status: "started", sessionId, name: assignedName, tasks };
+      return { status: "started", sessionId, name: profile.name, tasks };
     });
 
-    if (result.status === "reserved") {
-      loginError.textContent = translate("counterReserved", {
-        counter: counter.number,
-        name: result.ownerName
-      });
-      return;
-    }
-    if (result.status === "active") {
-      loginError.textContent = translate("counterSessionActive");
-      return;
-    }
     if (result.status !== "started") {
-      loginError.textContent = translate("selectExactlyFour");
+      await firebaseSignOut(auth);
+      loginError.textContent = translate(
+        result.status === "counter-busy"
+          ? "counterBusy"
+          : result.status === "active"
+            ? "counterSessionActive"
+            : "selectExactlyFour"
+      );
       return;
     }
 
@@ -796,10 +791,14 @@ async function signOutOperator() {
       }
 
       transaction.update(sessionRef, {
+        providerUid: activeOperator.uid,
         status: "completed",
         endedAt: Timestamp.now()
       });
       transaction.update(counterRef, {
+        operatorUid: deleteField(),
+        operatorName: deleteField(),
+        operatorNameKey: deleteField(),
         status: "free",
         currentToken: null,
         currentTask: null,

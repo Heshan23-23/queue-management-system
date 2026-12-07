@@ -35,6 +35,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/counters/$(counterId);
     }
 
+    function counterSessionPath(counterId, sessionId) {
+      return /databases/$(database)/documents/counters/$(counterId)/sessions/$(sessionId);
+    }
+
     function operatorPath(operatorId) {
       return /databases/$(database)/documents/operators/$(operatorId);
     }
@@ -210,6 +214,91 @@ service cloud.firestore {
               )
             )
           )
+        ) || (
+          isRegisteredOperator() &&
+          resource.data.status == "free" &&
+          resource.data.currentToken == null &&
+          !("activeSessionId" in resource.data) &&
+          request.resource.data.operatorUid == request.auth.uid &&
+          request.resource.data.operatorName is string &&
+          request.resource.data.operatorNameKey is string &&
+          request.resource.data.activeSessionId is string &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "operatorUid",
+            "operatorName",
+            "operatorNameKey",
+            "activeSessionId",
+            "activeSessionLastSeenAt",
+            "status",
+            "currentToken",
+            "currentTask",
+            "currentTaskId"
+          ]) &&
+          request.resource.data.status == "free" &&
+          request.resource.data.currentToken == null &&
+          request.resource.data.currentTask == null &&
+          request.resource.data.currentTaskId == null &&
+          request.resource.data.supportedTasks is list
+        ) || (
+          isRegisteredOperator() &&
+          resource.data.status == "free" &&
+          resource.data.currentToken == null &&
+          resource.data.activeSessionId is string &&
+          resource.data.activeSessionLastSeenAt is timestamp &&
+          resource.data.activeSessionLastSeenAt < request.time - duration.value(120, "s") &&
+          request.resource.data.operatorUid == request.auth.uid &&
+          request.resource.data.operatorName is string &&
+          request.resource.data.operatorNameKey is string &&
+          request.resource.data.activeSessionId is string &&
+          request.resource.data.activeSessionId != resource.data.activeSessionId &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "operatorUid",
+            "operatorName",
+            "operatorNameKey",
+            "activeSessionId",
+            "activeSessionLastSeenAt",
+            "status",
+            "currentToken",
+            "currentTask",
+            "currentTaskId"
+          ]) &&
+          request.resource.data.status == "free" &&
+          request.resource.data.currentToken == null &&
+          request.resource.data.currentTask == null &&
+          request.resource.data.currentTaskId == null &&
+          request.resource.data.supportedTasks is list &&
+          getAfter(counterSessionPath(counterId, resource.data.activeSessionId)).data.status ==
+            "interrupted"
+        ) || (
+          isRegisteredOperator() &&
+          resource.data.operatorUid == request.auth.uid &&
+          resource.data.activeSessionId is string &&
+          resource.data.status == "free" &&
+          resource.data.currentToken == null &&
+          !("operatorUid" in request.resource.data) &&
+          !("operatorName" in request.resource.data) &&
+          !("operatorNameKey" in request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "operatorUid",
+            "operatorName",
+            "operatorNameKey",
+            "activeSessionId",
+            "activeSessionLastSeenAt",
+            "status",
+            "currentToken",
+            "currentTask",
+            "currentTaskId"
+          ]) &&
+          request.resource.data.status == "free" &&
+          request.resource.data.currentToken == null &&
+          request.resource.data.currentTask == null &&
+          request.resource.data.currentTaskId == null &&
+          request.resource.data.supportedTasks == resource.data.supportedTasks &&
+          !("activeSessionId" in request.resource.data) &&
+          !("activeSessionLastSeenAt" in request.resource.data) &&
+          getAfter(counterSessionPath(counterId, resource.data.activeSessionId)).data.status == "completed" &&
+          getAfter(counterSessionPath(counterId, resource.data.activeSessionId)).data.providerUid ==
+            request.auth.uid
         );
       allow delete: if false;
 
@@ -230,10 +319,23 @@ service cloud.firestore {
             );
         }
 
-        allow get, list: if ownsParentCounter() || isAdmin();
+        function expiredActiveSession() {
+          return isRegisteredOperator() &&
+            get(counterIdPath(counterId)).data.activeSessionId == sessionId &&
+            get(counterIdPath(counterId)).data.activeSessionLastSeenAt is timestamp &&
+            get(counterIdPath(counterId)).data.activeSessionLastSeenAt <
+              request.time - duration.value(120, "s");
+        }
+
+        allow get: if ownsParentCounter() || isAdmin() ||
+          (isRegisteredOperator() && resource.data.providerUid == request.auth.uid) ||
+          expiredActiveSession();
+        allow list: if ownsParentCounter() || isAdmin() ||
+          (isRegisteredOperator() && resource.data.providerUid == request.auth.uid);
         allow create: if isRegisteredOperator() &&
           getAfter(counterIdPath(counterId)).data.operatorUid == request.auth.uid &&
           getAfter(counterIdPath(counterId)).data.activeSessionId == sessionId &&
+          request.resource.data.providerUid == request.auth.uid &&
           request.resource.data.status == "active" &&
           counterIdMatchesNumber(counterId, request.resource.data.counterNumber) &&
           request.resource.data.providerName is string &&
@@ -253,10 +355,22 @@ service cloud.firestore {
                 request.resource.data.status in ["completed", "interrupted"] &&
                 request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                   "status",
-                  "endedAt"
-                ])
+                  "endedAt",
+                  "providerUid"
+                ]) &&
+                request.resource.data.providerUid == request.auth.uid
               )
             )
+          ) || (
+            expiredActiveSession() &&
+            resource.data.status == "active" &&
+            request.resource.data.status == "interrupted" &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              "status",
+              "endedAt"
+            ]) &&
+            getAfter(counterIdPath(counterId)).data.activeSessionId != sessionId &&
+            getAfter(counterIdPath(counterId)).data.operatorUid == request.auth.uid
           ) || (
             isAdmin() &&
             !("operatorUid" in getAfter(counterIdPath(counterId)).data) &&
