@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#801b82">
+    <title>Manage Operators | Abans</title>
+    <link rel="stylesheet" href="css/style.css?v=operator-management">
+    <link rel="stylesheet" href="css/manage-operators.css?v=operator-management-v5">
+  </head>
+  <body class="operator-page">
+    <main class="operator-login-shell operator-management-shell">
+      <header class="operator-login-header">
+        <a class="brand" href="index.html" aria-label="Abans queue management home">
+          <img class="brand-logo" src="assets/abans-auto-logo.png" alt="Abans Auto">
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-caption">QUEUE<br>MANAGEMENT</span>
+        </a>
+        <label class="operator-language-picker">
+          <span data-management-i18n="language">Language</span>
+          <select id="management-language" aria-label="Language">
+            <option value="en">English</option>
+            <option value="si">සිංහල</option>
+            <option value="ta">தமிழ்</option>
+          </select>
+        </label>
+      </header>
+
+      <section class="operator-login-card operator-management-card">
+        <p class="eyebrow" data-management-i18n="eyebrow">OPERATOR ADMINISTRATION</p>
+        <h1 data-management-i18n="title">Manage operator accounts</h1>
+        <p class="operator-login-copy" data-management-i18n="intro">
+          Sign in with the administrator account to edit or delete operators.
+        </p>
+
+        <form id="manager-login-form" class="operator-login-form">
+          <label for="manager-email" data-management-i18n="email">Administrator email</label>
+          <input id="manager-email" type="email" value="admin@abansgroup.com" readonly autocomplete="username">
+          <label for="manager-password" data-management-i18n="password">Password</label>
+          <input id="manager-password" type="password" autocomplete="current-password" required>
+          <button id="manager-login-button" class="operator-primary-button" type="submit">
+            <span data-management-i18n="signIn">Sign in as administrator</span><span aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <section id="manager-dashboard" hidden>
+          <div class="operator-management-toolbar">
+            <p><span data-management-i18n="signedInAs">Signed in as</span> <strong id="manager-identity"></strong></p>
+            <button id="manager-signout-button" class="operator-secondary-button" type="button" data-management-i18n="signOut">
+              Sign out
+            </button>
+          </div>
+
+          <section class="operator-management-list-section" aria-labelledby="operators-heading">
+              <div class="operator-management-list-heading">
+                <h2 id="operators-heading" data-management-i18n="operatorsTitle">Authorized operators</h2>
+                <div class="operator-management-list-actions">
+                  <button id="add-operator-button" class="operator-primary-button" type="button" data-management-i18n="addOperator">
+                    Add operator
+                  </button>
+                  <button id="refresh-operators-button" class="operator-secondary-button" type="button" data-management-i18n="refresh">
+                    Refresh
+                  </button>
+                </div>
+              </div>
+              <div id="operators-list" class="operator-management-list" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <dialog id="operator-edit-dialog" class="operator-edit-dialog">
+          <form id="operator-edit-form" class="operator-login-form">
+            <h2 data-management-i18n="editTitle">Edit operator</h2>
+            <label for="edit-operator-name" data-management-i18n="name">Full name</label>
+            <input id="edit-operator-name" type="text" maxlength="60" autocomplete="name" required>
+            <label for="edit-operator-employee-id" data-management-i18n="employeeId">Employee ID</label>
+            <input id="edit-operator-employee-id" type="text" maxlength="40" autocomplete="off" required>
+            <div class="operator-management-dialog-actions">
+              <button id="save-operator-button" class="operator-primary-button" type="submit" data-management-i18n="saveChanges">
+                Save changes
+              </button>
+              <button id="cancel-operator-edit" class="operator-secondary-button" type="button" data-management-i18n="cancel">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog id="operator-create-dialog" class="operator-edit-dialog">
+          <form id="operator-create-form" class="operator-login-form">
+            <h2 data-management-i18n="createTitle">Add an operator</h2>
+            <label for="create-operator-name" data-management-i18n="name">Full name</label>
+            <input id="create-operator-name" type="text" maxlength="60" autocomplete="name" required>
+            <label for="create-operator-employee-id" data-management-i18n="employeeId">Employee ID</label>
+            <input id="create-operator-employee-id" type="text" maxlength="40" autocomplete="off" required>
+            <label for="create-operator-email" data-management-i18n="operatorEmail">Email address</label>
+            <input id="create-operator-email" type="email" maxlength="254" autocomplete="email" required>
+            <label for="create-operator-password" data-management-i18n="operatorPassword">Temporary password</label>
+            <input id="create-operator-password" type="password" minlength="8" autocomplete="new-password" required>
+            <p class="operator-management-help" data-management-i18n="passwordNote">
+              Give this password to the operator securely. It will not be sent by email.
+            </p>
+            <div class="operator-management-dialog-actions">
+              <button id="create-operator-submit" class="operator-primary-button" type="submit" data-management-i18n="createOperator">
+                Create operator
+              </button>
+              <button id="cancel-operator-create" class="operator-secondary-button" type="button" data-management-i18n="cancel">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </dialog>
+
+        <p id="management-message" class="operator-login-error" role="status" aria-live="polite" hidden></p>
+        <p class="operator-auth-links">
+          <a href="counter.html" data-management-i18n="backToCounter">Back to counter sign in</a>
+        </p>
+      </section>
+      <footer class="operator-login-footer">ABANS <span>·</span> HERE FOR YOU</footer>
+    </main>
+    <script type="module" src="js/manage-operators.js?v=operator-management-v6"></script>
+  </body>
+</html>

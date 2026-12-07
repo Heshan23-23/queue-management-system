@@ -5,10 +5,20 @@ service cloud.firestore {
       return request.time < timestamp.date(2026, 12, 8);
     }
 
+    function isAdmin() {
+      return demoActive() &&
+        request.auth != null &&
+        request.auth.token.email == "admin@abansgroup.com";
+    }
+
     function isRegisteredOperator() {
       return demoActive() &&
         request.auth != null &&
-        exists(/databases/$(database)/documents/operators/$(request.auth.uid));
+        exists(/databases/$(database)/documents/operators/$(request.auth.uid)) &&
+        (
+          !("status" in get(/databases/$(database)/documents/operators/$(request.auth.uid)).data) ||
+          get(/databases/$(database)/documents/operators/$(request.auth.uid)).data.status == "active"
+        );
     }
 
     function counterPath(counterNumber) {
@@ -23,6 +33,23 @@ service cloud.firestore {
 
     function counterIdPath(counterId) {
       return /databases/$(database)/documents/counters/$(counterId);
+    }
+
+    function operatorPath(operatorId) {
+      return /databases/$(database)/documents/operators/$(operatorId);
+    }
+
+    function counterDoesNotBelongTo(counterNumber, operatorId) {
+      return !exists(counterPath(counterNumber)) ||
+        !("operatorUid" in get(counterPath(counterNumber)).data) ||
+        get(counterPath(counterNumber)).data.operatorUid != operatorId;
+    }
+
+    function noCountersBelongTo(operatorId) {
+      return counterDoesNotBelongTo(1, operatorId) &&
+        counterDoesNotBelongTo(2, operatorId) &&
+        counterDoesNotBelongTo(3, operatorId) &&
+        counterDoesNotBelongTo(4, operatorId);
     }
 
     function counterIdMatchesNumber(counterId, counterNumber) {
@@ -42,54 +69,145 @@ service cloud.firestore {
     match /operators/{operatorId} {
       allow get: if demoActive() &&
         request.auth != null &&
-        request.auth.uid == operatorId;
-      allow list: if false;
-      allow create: if demoActive() &&
-        request.auth != null &&
-        request.auth.uid == operatorId &&
-        request.resource.data.keys().hasOnly(["name", "employeeId", "email", "createdAt"]) &&
-        request.resource.data.keys().hasAll(["name", "employeeId", "email", "createdAt"]) &&
+        (request.auth.uid == operatorId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        request.resource.data.keys().hasOnly([
+          "name",
+          "employeeId",
+          "email",
+          "status",
+          "createdAt"
+        ]) &&
         request.resource.data.name is string &&
         request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 60 &&
         request.resource.data.employeeId is string &&
         request.resource.data.employeeId.size() > 0 &&
-        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.employeeId.size() <= 40 &&
+        request.resource.data.email is string &&
+        request.resource.data.email.size() > 3 &&
+        request.resource.data.email.size() <= 254 &&
+        request.resource.data.status == "active" &&
         request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "name",
+          "employeeId",
+          "status",
+          "updatedAt"
+        ]) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasAny(["updatedAt"]) &&
+        (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              "name",
+              "employeeId"
+            ]) &&
+            request.resource.data.name is string &&
+            request.resource.data.name.size() > 0 &&
+            request.resource.data.name.size() <= 60 &&
+            request.resource.data.employeeId is string &&
+            request.resource.data.employeeId.size() > 0 &&
+            request.resource.data.employeeId.size() <= 40 &&
+            (
+              (!("email" in resource.data) && !("email" in request.resource.data)) ||
+              request.resource.data.email == resource.data.email
+            ) &&
+            (
+              !request.resource.data.diff(resource.data).affectedKeys().hasAny(["status"]) ||
+              request.resource.data.status in ["active", "inactive"]
+            )
+          ) ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasAny(["status"]) &&
+            request.resource.data.status == "inactive" &&
+            (
+              !("status" in resource.data) ||
+              resource.data.status == "active"
+            )
+          )
+        );
+      allow delete: if isAdmin() &&
+        resource.data.status in ["inactive", "deleting"] &&
+        noCountersBelongTo(operatorId);
     }
 
     match /counters/{counterId} {
-      allow get: if isRegisteredOperator();
-      allow list: if false;
+      allow get: if isRegisteredOperator() || isAdmin();
+      allow list: if isAdmin();
       allow create: if isRegisteredOperator() &&
         request.resource.data.operatorUid == request.auth.uid &&
         request.resource.data.counterNumber in [1, 2, 3, 4] &&
         request.resource.data.supportedTasks is list;
-      allow update: if isRegisteredOperator() &&
-        request.resource.data.operatorUid == request.auth.uid &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          "operatorUid",
-          "operatorName",
-          "operatorNameKey",
-          "supportedTasks",
-          "activeSessionId",
-          "activeSessionLastSeenAt",
-          "status",
-          "currentToken",
-          "currentTask",
-          "currentTaskId"
-        ]) &&
-        (
+      allow update: if (
+          isAdmin() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "operatorName",
+            "operatorNameKey"
+          ]) &&
+          resource.data.operatorUid is string &&
+          request.resource.data.operatorUid == resource.data.operatorUid &&
+          request.resource.data.operatorName is string &&
+          request.resource.data.operatorNameKey is string &&
           (
-            "operatorUid" in resource.data &&
-            resource.data.operatorUid == request.auth.uid
-          ) ||
+            !("status" in getAfter(operatorPath(resource.data.operatorUid)).data) ||
+            getAfter(operatorPath(resource.data.operatorUid)).data.status == "active"
+          ) &&
+          getAfter(operatorPath(resource.data.operatorUid)).data.name ==
+            request.resource.data.operatorName
+        ) || (
+          isAdmin() &&
+          "operatorUid" in resource.data &&
+          !("operatorUid" in request.resource.data) &&
+          getAfter(operatorPath(resource.data.operatorUid)).data.status == "inactive" &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "operatorUid",
+            "operatorName",
+            "operatorNameKey",
+            "supportedTasks",
+            "activeSessionId",
+            "activeSessionLastSeenAt",
+            "status",
+            "currentToken",
+            "currentTask",
+            "currentTaskId"
+          ]) &&
+          request.resource.data.status == "free" &&
+          request.resource.data.currentToken == null &&
+          request.resource.data.currentTask == null &&
+          request.resource.data.currentTaskId == null &&
+          request.resource.data.supportedTasks is list &&
+          request.resource.data.supportedTasks.size() == 0 &&
+          !("activeSessionId" in request.resource.data) &&
+          !("activeSessionLastSeenAt" in request.resource.data)
+        ) || (
+          isRegisteredOperator() &&
+          request.resource.data.operatorUid == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            "operatorUid",
+            "operatorName",
+            "operatorNameKey",
+            "supportedTasks",
+            "activeSessionId",
+            "activeSessionLastSeenAt",
+            "status",
+            "currentToken",
+            "currentTask",
+            "currentTaskId"
+          ]) &&
           (
-            !("operatorUid" in resource.data) &&
             (
-              !("operatorNameKey" in resource.data) ||
-              get(/databases/$(database)/documents/operators/$(request.auth.uid)).data.name ==
-                resource.data.operatorName
+              "operatorUid" in resource.data &&
+              resource.data.operatorUid == request.auth.uid
+            ) ||
+            (
+              !("operatorUid" in resource.data) &&
+              (
+                !("operatorNameKey" in resource.data) ||
+                get(/databases/$(database)/documents/operators/$(request.auth.uid)).data.name ==
+                  resource.data.operatorName
+              )
             )
           )
         );
@@ -112,7 +230,7 @@ service cloud.firestore {
             );
         }
 
-        allow get, list: if ownsParentCounter();
+        allow get, list: if ownsParentCounter() || isAdmin();
         allow create: if isRegisteredOperator() &&
           getAfter(counterIdPath(counterId)).data.operatorUid == request.auth.uid &&
           getAfter(counterIdPath(counterId)).data.activeSessionId == sessionId &&
@@ -120,23 +238,34 @@ service cloud.firestore {
           counterIdMatchesNumber(counterId, request.resource.data.counterNumber) &&
           request.resource.data.providerName is string &&
           request.resource.data.supportedTasks is list;
-        allow update: if ownsParentCounter() &&
-          (
+        allow update: if (
+            ownsParentCounter() &&
             (
-              getAfter(counterIdPath(counterId)).data.activeSessionId == sessionId &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                "calledTokens",
-                "completedTokens"
-              ])
-            ) ||
-            (
-              resource.data.status == "active" &&
-              request.resource.data.status in ["completed", "interrupted"] &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-                "status",
-                "endedAt"
-              ])
+              (
+                getAfter(counterIdPath(counterId)).data.activeSessionId == sessionId &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                  "calledTokens",
+                  "completedTokens"
+                ])
+              ) ||
+              (
+                resource.data.status == "active" &&
+                request.resource.data.status in ["completed", "interrupted"] &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                  "status",
+                  "endedAt"
+                ])
+              )
             )
+          ) || (
+            isAdmin() &&
+            !("operatorUid" in getAfter(counterIdPath(counterId)).data) &&
+            resource.data.status == "active" &&
+            request.resource.data.status == "interrupted" &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              "status",
+              "endedAt"
+            ])
           );
         allow delete: if false;
       }
@@ -149,7 +278,8 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly(["counterNumber", "supportedTasks"]) &&
         counterIdMatchesNumber(counterId, request.resource.data.counterNumber) &&
         request.resource.data.supportedTasks is list;
-      allow delete: if false;
+      allow delete: if isAdmin() &&
+        !("operatorUid" in getAfter(counterIdPath(counterId)).data);
     }
 
     match /queue/{queueId} {

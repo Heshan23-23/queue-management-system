@@ -60,6 +60,7 @@ let waitingTokens = [];
 let waitingLoadError;
 let unsubscribeCounter;
 let unsubscribeWaiting;
+let unsubscribeOperatorProfile;
 let notificationTimeout;
 let heartbeatInterval;
 let taskSelectionRequest = 0;
@@ -316,6 +317,7 @@ function applyLanguage() {
 function subscribeToSelectedCounter() {
   unsubscribeCounter?.();
   unsubscribeWaiting?.();
+  unsubscribeOperatorProfile?.();
 
   const counter = selectedCounter;
   counterData = undefined;
@@ -324,6 +326,19 @@ function subscribeToSelectedCounter() {
   renderDashboard();
 
   const counterRef = doc(db, "counters", counter.id);
+  unsubscribeOperatorProfile = onSnapshot(
+    doc(db, "operators", operator.uid),
+    (snapshot) => {
+      if (snapshot.exists() &&
+          (!snapshot.data().status || snapshot.data().status === "active")) return;
+      void leaveRevokedOperatorSession();
+    },
+    (error) => {
+      console.error("Could not monitor operator access status.", error);
+      showNotification("profilePermissionDenied", {}, "error");
+    }
+  );
+
   unsubscribeCounter = onSnapshot(counterRef, (snapshot) => {
     if (!snapshot.exists()) {
       showNotification("missingCounter", { counter: counter.number }, "error");
@@ -363,6 +378,26 @@ function subscribeToSelectedCounter() {
       error: getFirestoreErrorMessage(error)
     }, "error");
   });
+}
+
+async function leaveRevokedOperatorSession() {
+  window.clearInterval(heartbeatInterval);
+  unsubscribeCounter?.();
+  unsubscribeWaiting?.();
+  unsubscribeOperatorProfile?.();
+  try {
+    await firebaseSignOut(auth);
+  } catch (error) {
+    console.error("Could not sign out an operator whose app access was revoked.", error);
+  }
+  operator = undefined;
+  selectedCounter = undefined;
+  counterData = undefined;
+  waitingTokens = [];
+  loginPanel.hidden = false;
+  dashboard.hidden = true;
+  loginError.textContent = translate("operatorUnavailable");
+  loginError.hidden = false;
 }
 
 async function callNextCustomer() {
@@ -585,6 +620,10 @@ async function openDashboard(event) {
       throw new Error(translate("missingOperatorProfile"));
     }
     const profile = profileSnapshot.data();
+    if (profile.status && profile.status !== "active") {
+      await firebaseSignOut(auth);
+      throw new Error(translate("operatorUnavailable"));
+    }
     if (typeof profile.name !== "string" || typeof profile.employeeId !== "string") {
       throw new Error(translate("missingOperatorProfile"));
     }
@@ -772,6 +811,7 @@ async function signOutOperator() {
     window.clearInterval(heartbeatInterval);
     unsubscribeCounter?.();
     unsubscribeWaiting?.();
+    unsubscribeOperatorProfile?.();
     window.location.assign(`history.html?counter=${counter.number}&signedOut=1`);
   } catch (error) {
     console.error("Could not save the operator session history.", error);
