@@ -33,6 +33,9 @@ export const MANAGEMENT_TRANSLATIONS = {
     active: "Active",
     inactive: "Access revoked",
     createdAt: "Registered",
+    currentCounter: "Assigned counter",
+    counterNumber: "Counter {number}",
+    notAssigned: "Not assigned",
     backToCounter: "Back to counter sign in",
     adminOnly: "This account is not authorized to manage operators.",
     signInFirst: "Sign in with the administrator account.",
@@ -53,6 +56,7 @@ export const MANAGEMENT_TRANSLATIONS = {
     busyDeleteError: "Complete the customer's service and sign out before revoking this operator.",
     cannotRevokeAdmin: "The administrator account cannot be revoked here.",
     cleanupError: "Could not remove a revoked operator profile: {error}",
+    counterLoadError: "Could not load counter assignments: {error}",
     emailLabel: "Email",
     idLabel: "Employee ID"
   },
@@ -90,6 +94,9 @@ export const MANAGEMENT_TRANSLATIONS = {
     active: "සක්‍රිය",
     inactive: "ප්‍රවේශය අවහිර කර ඇත",
     createdAt: "ලියාපදිංචි කළේ",
+    currentCounter: "පවරා ඇති කවුන්ටරය",
+    counterNumber: "කවුන්ටරය {number}",
+    notAssigned: "පවරා නැත",
     backToCounter: "කවුන්ටරයට නැවත පුරනය වන්න",
     adminOnly: "මෙම ගිණුමට සේවා සපයන්නන් කළමනාකරණය කිරීමට අවසර නැත.",
     signInFirst: "පරිපාලක ගිණුමෙන් පුරනය වන්න.",
@@ -110,6 +117,7 @@ export const MANAGEMENT_TRANSLATIONS = {
     busyDeleteError: "මෙම සේවා සපයන්නාගේ ප්‍රවේශය අවහිර කිරීමට පෙර පාරිභෝගික සේවාව අවසන් කර ඉවත්වන්න.",
     cannotRevokeAdmin: "මෙහිදී පරිපාලක ගිණුම අවහිර කළ නොහැක.",
     cleanupError: "අවහිර කළ සේවා සපයන්නාගේ පැතිකඩ ඉවත් කළ නොහැකි විය: {error}",
+    counterLoadError: "කවුන්ටර පැවරුම් පූරණය කළ නොහැකි විය: {error}",
     emailLabel: "විද්‍යුත් තැපෑල",
     idLabel: "සේවක හැඳුනුම් අංකය"
   },
@@ -147,6 +155,9 @@ export const MANAGEMENT_TRANSLATIONS = {
     active: "செயலில்",
     inactive: "அணுகல் தடுக்கப்பட்டது",
     createdAt: "பதிவு செய்தது",
+    currentCounter: "ஒதுக்கப்பட்ட கவுண்டர்",
+    counterNumber: "கவுண்டர் {number}",
+    notAssigned: "ஒதுக்கப்படவில்லை",
     backToCounter: "கவுண்டர் உள்நுழைவுக்குத் திரும்பு",
     adminOnly: "இந்தக் கணக்கிற்கு இயக்குநர்களை நிர்வகிக்க அனுமதி இல்லை.",
     signInFirst: "நிர்வாகக் கணக்கில் உள்நுழைக.",
@@ -167,6 +178,7 @@ export const MANAGEMENT_TRANSLATIONS = {
     busyDeleteError: "இந்த இயக்குநரின் அணுகலைத் தடுக்கும் முன் வாடிக்கையாளர் சேவையை முடித்து வெளியேறவும்.",
     cannotRevokeAdmin: "நிர்வாகக் கணக்கை இங்கே தடுக்க முடியாது.",
     cleanupError: "தடுக்கப்பட்ட இயக்குநர் சுயவிவரத்தை அகற்ற முடியவில்லை: {error}",
+    counterLoadError: "கவுண்டர் ஒதுக்கீடுகளை ஏற்ற முடியவில்லை: {error}",
     emailLabel: "மின்னஞ்சல்",
     idLabel: "பணியாளர் அடையாள எண்"
   }

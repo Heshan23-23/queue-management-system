@@ -14,6 +14,7 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  onSnapshot,
   query,
   runTransaction,
   serverTimestamp,
@@ -21,7 +22,7 @@ import {
   where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js?v=operator-management-v6";
-import { MANAGEMENT_TRANSLATIONS } from "./manage-operators-translations.js?v=operator-management-v6";
+import { MANAGEMENT_TRANSLATIONS } from "./manage-operators-translations.js?v=operator-management-v7";
 import { COUNTERS } from "./tasks-config.js?v=operator-management-v5";
 
 const ADMIN_EMAIL = "admin@abansgroup.com";
@@ -57,6 +58,8 @@ let language = languageSelect.value;
 let currentUser = null;
 let operators = [];
 let editingOperator = null;
+let counterAssignments = new Map();
+let unsubscribeCounters = null;
 
 function translate(key, values = {}) {
   const dictionary = MANAGEMENT_TRANSLATIONS[language] ?? MANAGEMENT_TRANSLATIONS.en;
@@ -123,6 +126,15 @@ function createOperatorCard(operator) {
     createText(
       "p",
       "operator-management-meta",
+      `${translate("currentCounter")}: ${
+        (counterAssignments.get(operator.uid) || [])
+          .map((number) => translate("counterNumber", { number }))
+          .join(", ") || translate("notAssigned")
+      }`
+    ),
+    createText(
+      "p",
+      "operator-management-meta",
       `${translate("status")}: ${translate(operator.status === "active" ? "active" : "inactive")}`
     )
   );
@@ -161,6 +173,25 @@ function renderOperators() {
     return;
   }
   operators.forEach((operator) => operatorsList.append(createOperatorCard(operator)));
+}
+
+function watchCounterAssignments() {
+  unsubscribeCounters?.();
+  unsubscribeCounters = onSnapshot(collection(db, "counters"), (snapshot) => {
+    counterAssignments = new Map();
+    snapshot.docs.forEach((counterDoc) => {
+      const ownerUid = counterDoc.data().operatorUid;
+      const counter = COUNTERS.find((item) => item.id === counterDoc.id);
+      if (typeof ownerUid !== "string" || !counter) return;
+      const assignedCounters = counterAssignments.get(ownerUid) || [];
+      assignedCounters.push(counter.number);
+      counterAssignments.set(ownerUid, assignedCounters);
+    });
+    renderOperators();
+  }, (error) => {
+    console.error("Could not watch operator counter assignments.", error);
+    showTranslatedMessage("counterLoadError", { error: error.message }, true);
+  });
 }
 
 async function loadOperators() {
@@ -496,6 +527,9 @@ async function removeOperator(operator) {
 }
 
 function showSignIn() {
+  unsubscribeCounters?.();
+  unsubscribeCounters = null;
+  counterAssignments = new Map();
   currentUser = null;
   loginForm.hidden = false;
   dashboard.hidden = true;
@@ -515,6 +549,7 @@ async function showManager(user) {
   loginForm.hidden = true;
   dashboard.hidden = false;
   managerIdentity.textContent = user.email;
+  watchCounterAssignments();
   await loadOperators();
 }
 
