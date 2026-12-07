@@ -1,0 +1,231 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function demoActive() {
+      return request.time < timestamp.date(2026, 12, 8);
+    }
+
+    function isRegisteredOperator() {
+      return demoActive() &&
+        request.auth != null &&
+        exists(/databases/$(database)/documents/operators/$(request.auth.uid));
+    }
+
+    function counterPath(counterNumber) {
+      return counterNumber == 1
+        ? /databases/$(database)/documents/counters/counter_1
+        : counterNumber == 2
+          ? /databases/$(database)/documents/counters/counter_2
+          : counterNumber == 3
+            ? /databases/$(database)/documents/counters/counter_3
+            : /databases/$(database)/documents/counters/counter_4;
+    }
+
+    function counterIdPath(counterId) {
+      return /databases/$(database)/documents/counters/$(counterId);
+    }
+
+    function counterIdMatchesNumber(counterId, counterNumber) {
+      return (counterId == "counter_1" && counterNumber == 1) ||
+        (counterId == "counter_2" && counterNumber == 2) ||
+        (counterId == "counter_3" && counterNumber == 3) ||
+        (counterId == "counter_4" && counterNumber == 4);
+    }
+
+    function ownsCounter(counterNumber) {
+      return isRegisteredOperator() &&
+        counterNumber in [1, 2, 3, 4] &&
+        exists(counterPath(counterNumber)) &&
+        get(counterPath(counterNumber)).data.operatorUid == request.auth.uid;
+    }
+
+    match /operators/{operatorId} {
+      allow get: if demoActive() &&
+        request.auth != null &&
+        request.auth.uid == operatorId;
+      allow list: if false;
+      allow create: if demoActive() &&
+        request.auth != null &&
+        request.auth.uid == operatorId &&
+        request.resource.data.keys().hasOnly(["name", "employeeId", "email", "createdAt"]) &&
+        request.resource.data.keys().hasAll(["name", "employeeId", "email", "createdAt"]) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.employeeId is string &&
+        request.resource.data.employeeId.size() > 0 &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /counters/{counterId} {
+      allow get: if isRegisteredOperator();
+      allow list: if false;
+      allow create: if isRegisteredOperator() &&
+        request.resource.data.operatorUid == request.auth.uid &&
+        request.resource.data.counterNumber in [1, 2, 3, 4] &&
+        request.resource.data.supportedTasks is list;
+      allow update: if isRegisteredOperator() &&
+        request.resource.data.operatorUid == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "operatorUid",
+          "operatorName",
+          "operatorNameKey",
+          "supportedTasks",
+          "activeSessionId",
+          "activeSessionLastSeenAt",
+          "status",
+          "currentToken",
+          "currentTask",
+          "currentTaskId"
+        ]) &&
+        (
+          (
+            "operatorUid" in resource.data &&
+            resource.data.operatorUid == request.auth.uid
+          ) ||
+          (
+            !("operatorUid" in resource.data) &&
+            (
+              !("operatorNameKey" in resource.data) ||
+              get(/databases/$(database)/documents/operators/$(request.auth.uid)).data.name ==
+                resource.data.operatorName
+            )
+          )
+        );
+      allow delete: if false;
+
+      match /sessions/{sessionId} {
+        function ownsParentCounter() {
+          return isRegisteredOperator() &&
+            exists(counterIdPath(counterId)) &&
+            (
+              (
+                "operatorUid" in get(counterIdPath(counterId)).data &&
+                get(counterIdPath(counterId)).data.operatorUid == request.auth.uid
+              ) ||
+              (
+                !("operatorUid" in get(counterIdPath(counterId)).data) &&
+                get(counterIdPath(counterId)).data.operatorName ==
+                  get(/databases/$(database)/documents/operators/$(request.auth.uid)).data.name
+              )
+            );
+        }
+
+        allow get, list: if ownsParentCounter();
+        allow create: if isRegisteredOperator() &&
+          getAfter(counterIdPath(counterId)).data.operatorUid == request.auth.uid &&
+          getAfter(counterIdPath(counterId)).data.activeSessionId == sessionId &&
+          request.resource.data.status == "active" &&
+          counterIdMatchesNumber(counterId, request.resource.data.counterNumber) &&
+          request.resource.data.providerName is string &&
+          request.resource.data.supportedTasks is list;
+        allow update: if ownsParentCounter() &&
+          (
+            (
+              getAfter(counterIdPath(counterId)).data.activeSessionId == sessionId &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                "calledTokens",
+                "completedTokens"
+              ])
+            ) ||
+            (
+              resource.data.status == "active" &&
+              request.resource.data.status in ["completed", "interrupted"] &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                "status",
+                "endedAt"
+              ])
+            )
+          );
+        allow delete: if false;
+      }
+    }
+
+    match /publicCounterAssignments/{counterId} {
+      allow get, list: if demoActive();
+      allow create, update: if isRegisteredOperator() &&
+        getAfter(counterIdPath(counterId)).data.operatorUid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(["counterNumber", "supportedTasks"]) &&
+        counterIdMatchesNumber(counterId, request.resource.data.counterNumber) &&
+        request.resource.data.supportedTasks is list;
+      allow delete: if false;
+    }
+
+    match /queue/{queueId} {
+      allow read: if demoActive();
+      allow create: if demoActive() &&
+        request.resource.data.keys().hasOnly([
+          "tokenNumber",
+          "taskId",
+          "taskName",
+          "status",
+          "assignedCounter",
+          "customerId",
+          "createdAt",
+          "calledAt"
+        ]) &&
+        request.resource.data.tokenNumber is int &&
+        request.resource.data.tokenNumber > 0 &&
+        request.resource.data.taskId is string &&
+        request.resource.data.taskName is string &&
+        request.resource.data.status == "waiting" &&
+        request.resource.data.assignedCounter == null &&
+        request.resource.data.createdAt == request.time;
+      allow update: if demoActive() &&
+        isRegisteredOperator() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "status",
+          "assignedCounter",
+          "calledAt"
+        ]) &&
+        (
+          (
+            resource.data.status == "waiting" &&
+            request.resource.data.status == "serving" &&
+            request.resource.data.assignedCounter is int &&
+            ownsCounter(request.resource.data.assignedCounter) &&
+            getAfter(counterPath(request.resource.data.assignedCounter)).data.status == "busy" &&
+            getAfter(counterPath(request.resource.data.assignedCounter)).data.currentToken ==
+              resource.data.tokenNumber
+          ) ||
+          (
+            resource.data.status == "serving" &&
+            request.resource.data.status == "completed" &&
+            request.resource.data.assignedCounter == resource.data.assignedCounter &&
+            ownsCounter(resource.data.assignedCounter) &&
+            get(counterPath(resource.data.assignedCounter)).data.currentToken ==
+              resource.data.tokenNumber &&
+            getAfter(counterPath(resource.data.assignedCounter)).data.status == "free" &&
+            getAfter(counterPath(resource.data.assignedCounter)).data.currentToken == null
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /customers/{customerId} {
+      allow create: if demoActive() &&
+        request.resource.data.keys().hasOnly(["name", "nic", "mobile", "createdAt"]) &&
+        request.resource.data.name is string &&
+        request.resource.data.nic is string &&
+        request.resource.data.mobile is string &&
+        request.resource.data.createdAt == request.time;
+      allow get, list, update, delete: if false;
+    }
+
+    match /system/queueSequence {
+      allow read: if demoActive();
+      allow create: if demoActive() &&
+        request.resource.data.nextTokenNumber is int &&
+        request.resource.data.nextTokenNumber > 0;
+      allow update: if demoActive() &&
+        request.resource.data.nextTokenNumber is int &&
+        request.resource.data.nextTokenNumber > resource.data.nextTokenNumber;
+      allow delete: if false;
+    }
+
+    match /queueflow/state {
+      allow read, write: if demoActive();
+    }
+  }
+}

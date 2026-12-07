@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#801b82">
+    <title>Register Operator | Abans</title>
+    <link rel="stylesheet" href="css/style.css?v=operator-auth">
+  </head>
+  <body class="operator-page">
+    <main class="operator-login-shell">
+      <header class="operator-login-header">
+        <a class="brand" href="index.html" aria-label="Abans queue management home">
+          <img class="brand-logo" src="assets/abans-logo-transparent.png" alt="Abans">
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-caption" data-operator-i18n="brandCaption">QUEUE MANAGEMENT</span>
+        </a>
+        <label class="operator-language-picker">
+          <span data-operator-i18n="language">Language</span>
+          <select id="register-language-select" aria-label="Language">
+            <option value="en">English</option>
+            <option value="si">සිංහල</option>
+            <option value="ta">தமிழ்</option>
+          </select>
+        </label>
+      </header>
+
+      <section class="operator-login-card">
+        <p class="eyebrow" data-operator-i18n="operatorRegistration">OPERATOR REGISTRATION</p>
+        <h1 data-operator-i18n="registerTitle">Create your operator account</h1>
+        <p class="operator-login-copy" data-operator-i18n="registerIntro">Register your details to sign in to a counter.</p>
+        <form id="operator-registration-form" class="operator-login-form">
+          <label for="register-name" data-operator-i18n="providerName">Full name</label>
+          <input id="register-name" name="name" type="text" maxlength="60" autocomplete="name" required>
+          <label for="register-employee-id" data-operator-i18n="employeeId">Employee ID</label>
+          <input id="register-employee-id" name="employeeId" type="text" maxlength="40" autocomplete="off" required>
+          <label for="register-email" data-operator-i18n="email">Email address</label>
+          <input id="register-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+          <label for="register-password" data-operator-i18n="password">Password</label>
+          <input id="register-password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+          <label for="register-password-confirm" data-operator-i18n="confirmPassword">Confirm password</label>
+          <input id="register-password-confirm" name="passwordConfirm" type="password" minlength="8" autocomplete="new-password" required>
+          <button id="register-button" class="operator-primary-button" type="submit">
+            <span data-operator-i18n="createAccount">Create account</span><span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <p id="registration-message" class="operator-login-error" role="status" aria-live="polite" hidden></p>
+        <p class="operator-auth-links"><span data-operator-i18n="alreadyRegistered">Already registered?</span> <a href="counter.html" data-operator-i18n="signInHere">Sign in here</a></p>
+        <p class="operator-login-note"><span class="live-dot" aria-hidden="true"></span><span data-operator-i18n="passwordProtection">Your password is stored by Firebase Authentication, not in Firestore.</span></p>
+      </section>
+      <footer class="operator-login-footer">ABANS <span>·</span> HERE FOR YOU</footer>
+    </main>
+    <script type="module" src="js/register-operator.js?v=operator-auth"></script>
+  </body>
+</html>

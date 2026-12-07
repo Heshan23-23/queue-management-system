@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#801b82">
+    <title>Customer Check-in | Abans</title>
+    <link rel="stylesheet" href="css/style.css?v=transparent-logo">
+  </head>
+  <body class="customer-page">
+    <header class="topbar">
+      <a class="brand" href="customer.html" aria-label="Abans customer check-in">
+        <img class="brand-logo" src="assets/abans-logo-transparent.png" alt="Abans">
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-caption">QUEUE<br>MANAGEMENT</span>
+      </a>
+      <label class="language-picker">
+        <span class="visually-hidden">Language</span>
+        <select id="language-select" aria-label="Language">
+          <option value="en">English</option>
+          <option value="si">සිංහල</option>
+          <option value="ta">தமிழ்</option>
+        </select>
+      </label>
+    </header>
+
+    <main class="customer-main">
+      <section class="customer-intro">
+        <p class="eyebrow" data-i18n="checkIn">CUSTOMER CHECK-IN</p>
+        <h1><span data-i18n="heroFirst">Let’s get you</span><br><span data-i18n="heroSecond">where you need to be.</span></h1>
+        <p class="muted" data-i18n="intro">Share your details, choose your service, and we’ll prepare your queue ticket.</p>
+      </section>
+
+      <section class="customer-card" aria-label="Customer check-in" data-i18n-aria-label="checkIn">
+        <div class="steps" aria-label="Check-in progress" data-i18n-aria-label="progressLabel">
+          <div class="step is-active" id="step-details">
+            <span class="step-number">01</span><span data-i18n="stepDetails">Your details</span>
+          </div>
+          <span class="step-connector" aria-hidden="true"></span>
+          <div class="step" id="step-services">
+            <span class="step-number">02</span><span data-i18n="stepServices">Choose service</span>
+          </div>
+        </div>
+
+        <form id="customer-form" novalidate>
+          <section id="details-step" class="form-step">
+            <div class="form-heading">
+              <p class="eyebrow" data-i18n="detailsEyebrow">FIRST, A FEW DETAILS</p>
+              <h2 data-i18n="detailsHeading">Who’s visiting today?</h2>
+              <p class="muted" data-i18n="detailsDescription">We’ll use these details to identify your queue tickets.</p>
+            </div>
+            <label class="field">
+              <span data-i18n="name">Full name</span>
+              <input id="customer-name" name="name" type="text" autocomplete="name" placeholder="Enter your full name" data-i18n-placeholder="namePlaceholder" minlength="2" maxlength="100" required>
+            </label>
+            <label class="field">
+              <span data-i18n="nic">NIC number</span>
+              <input id="customer-nic" name="nic" type="text" autocomplete="off" placeholder="e.g. 200012345678 or 901234567V" data-i18n-placeholder="nicPlaceholder" maxlength="12" required>
+              <small data-i18n="nicHelp">Enter a 12-digit NIC or the 9-digit number followed by V or X.</small>
+            </label>
+            <label class="field">
+              <span data-i18n="mobile">Mobile number</span>
+              <input id="customer-mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 077 123 4567" data-i18n-placeholder="mobilePlaceholder" maxlength="15" required>
+              <small data-i18n="mobileHelp">Use a Sri Lankan mobile number, such as 07X XXX XXXX or +94 7X XXX XXXX.</small>
+            </label>
+            <p id="details-error" class="form-error" role="alert" hidden></p>
+            <button id="continue-button" class="button button-primary form-submit" type="button"><span data-i18n="continue">Continue to services</span><span aria-hidden="true">→</span></button>
+            <p class="privacy-note" data-i18n="privacy">Your details are used to manage this visit. Please don’t continue on a shared device if you’re uncomfortable entering them.</p>
+          </section>
+
+          <section id="services-step" class="form-step" hidden>
+            <div class="form-heading">
+              <p class="eyebrow" data-i18n="servicesEyebrow">WHAT CAN WE HELP WITH?</p>
+              <h2 data-i18n="servicesHeading">Select your service</h2>
+              <p class="muted" data-i18n="servicesDescription">Choose one or more. We’ll issue a separate queue ticket for each selected service.</p>
+            </div>
+            <div id="service-options" class="service-options"></div>
+            <p id="services-error" class="form-error" role="alert" hidden></p>
+            <div class="form-actions">
+              <button id="back-button" class="button button-secondary" type="button"><span aria-hidden="true">←</span> <span data-i18n="editDetails">Edit details</span></button>
+              <button id="submit-button" class="button button-primary" type="submit"><span id="submit-label" data-i18n="joinQueue">Join the queue</span><span aria-hidden="true">→</span></button>
+            </div>
+          </section>
+        </form>
+
+        <section id="success-step" class="success-step" aria-live="polite" hidden>
+          <div class="success-mark" aria-hidden="true">✓</div>
+          <p class="eyebrow" data-i18n="successEyebrow">YOU’RE IN THE QUEUE</p>
+          <h2><span data-i18n="successPrefix">Thank you, </span><span id="success-name"></span><span data-i18n="successSuffix">.</span></h2>
+          <p class="muted" data-i18n="successDescription">Keep your ticket number handy. We’ll call each number at the counter that handles its service.</p>
+          <section id="print-receipt" class="print-receipt" aria-label="Queue ticket receipt" data-i18n-aria-label="receiptLabel">
+            <div class="receipt-brand">
+              <img class="brand-logo" src="assets/abans-logo-transparent.png" alt="Abans">
+              <span class="receipt-heading" data-i18n="receiptLabel">QUEUE TICKET</span>
+            </div>
+            <div class="receipt-meta">
+              <div><span data-i18n="customer">Customer</span><strong id="receipt-name"></strong></div>
+              <div><span data-i18n="issued">Issued</span><time id="receipt-date"></time></div>
+            </div>
+            <div id="ticket-list" class="ticket-list"></div>
+            <p class="receipt-thanks" data-i18n="receiptThanks">Thank you for visiting Abans.</p>
+          </section>
+          <div class="receipt-actions">
+            <button id="print-button" class="button button-primary" type="button" data-i18n="printSave">Print / Save as PDF</button>
+            <button id="next-customer-button" class="button button-secondary" type="button" data-i18n="nextCustomer">Next customer</button>
+          </div>
+          <p class="receipt-hint" data-i18n="pdfHint">No printer connected? Choose “Save as PDF” in the print dialog.</p>
+        </section>
+      </section>
+      <p class="customer-footer">ABANS <span>·</span> HERE FOR YOU</p>
+    </main>
+    <div id="notification" class="notification" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="js/customer.js?v=three-screens"></script>
+  </body>
+</html>

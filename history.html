@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#801b82">
+    <title>Counter History | Abans</title>
+    <link rel="stylesheet" href="css/style.css?v=operator-auth">
+  </head>
+  <body class="operator-page">
+    <header class="operator-topbar">
+      <a class="brand" href="index.html" aria-label="Abans queue management home">
+        <img class="brand-logo" src="assets/abans-logo-transparent.png" alt="Abans">
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-caption" data-operator-i18n="brandCaption">QUEUE MANAGEMENT</span>
+      </a>
+      <div class="operator-session">
+        <label class="operator-language-picker operator-language-picker-dark">
+          <span data-operator-i18n="language">Language</span>
+          <select id="history-language-select" aria-label="Language">
+            <option value="en">English</option>
+            <option value="si">සිංහල</option>
+            <option value="ta">தமிழ்</option>
+          </select>
+        </label>
+        <a class="operator-logout operator-history-back" href="counter.html" data-operator-i18n="backToDashboard">Back to counter</a>
+      </div>
+    </header>
+    <main class="operator-main operator-history-main">
+      <section class="operator-welcome">
+        <div>
+          <p class="eyebrow" data-operator-i18n="history">HISTORY</p>
+          <h1 data-operator-i18n="historyTitle">Counter work history</h1>
+          <p data-operator-i18n="historyIntro">Review each operator session and the queue tokens handled at that counter.</p>
+        </div>
+        <label class="operator-history-filter">
+          <span data-operator-i18n="counterNumber">Counter number</span>
+          <select id="history-counter-select">
+            <option value="1" data-counter-number="1">Counter 1</option>
+            <option value="2" data-counter-number="2">Counter 2</option>
+            <option value="3" data-counter-number="3">Counter 3</option>
+            <option value="4" data-counter-number="4">Counter 4</option>
+          </select>
+        </label>
+      </section>
+      <section id="history-auth-panel" class="operator-panel operator-history-auth" hidden>
+        <h2 data-operator-i18n="historySignInTitle">Sign in to view this counter’s history</h2>
+        <form id="history-auth-form" class="operator-login-form">
+          <label for="history-email" data-operator-i18n="email">Email address</label>
+          <input id="history-email" type="email" autocomplete="username" required>
+          <label for="history-password" data-operator-i18n="password">Password</label>
+          <input id="history-password" type="password" autocomplete="current-password" required>
+          <button id="history-sign-in-button" class="button button-primary" type="submit" data-operator-i18n="signInHere">Sign in here</button>
+        </form>
+        <p id="history-auth-error" class="operator-login-error" role="alert" hidden></p>
+      </section>
+      <p id="history-status" class="operator-history-status" role="status" aria-live="polite" data-operator-i18n="historyLoading">Loading history…</p>
+      <div id="history-list" class="operator-history-list"></div>
+      <footer class="operator-footer">ABANS <span>·</span> <span data-operator-i18n="workspace">OPERATOR WORKSPACE</span></footer>
+    </main>
+    <script type="module" src="js/history.js?v=operator-auth"></script>
+  </body>
+</html>

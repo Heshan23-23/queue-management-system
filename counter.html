@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#801b82">
+    <title>Counter Operator | Abans</title>
+    <link rel="stylesheet" href="css/style.css?v=operator-auth">
+  </head>
+  <body class="operator-page">
+    <main id="operator-login" class="operator-login-shell">
+      <header class="operator-login-header">
+        <a class="brand" href="index.html" aria-label="Abans queue management home">
+          <img class="brand-logo" src="assets/abans-logo-transparent.png" alt="Abans">
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-caption" data-operator-i18n="brandCaption">QUEUE MANAGEMENT</span>
+        </a>
+        <label class="operator-language-picker">
+          <span data-operator-i18n="language">Language</span>
+          <select id="language-select" aria-label="Language">
+            <option value="en">English</option>
+            <option value="si">සිංහල</option>
+            <option value="ta">தமிழ்</option>
+          </select>
+        </label>
+      </header>
+
+      <section class="operator-login-card">
+        <p class="eyebrow" data-operator-i18n="counterSignin">COUNTER SIGN IN</p>
+        <h1 data-operator-i18n="loginTitle">Welcome to your counter</h1>
+        <p class="operator-login-copy" data-operator-i18n="loginCopy">Sign in with your registered email and password, then choose your assigned counter.</p>
+        <form id="operator-login-form" class="operator-login-form">
+          <label for="operator-email" data-operator-i18n="email">Email address</label>
+          <input id="operator-email" name="email" type="email" maxlength="254" autocomplete="username" placeholder="Enter your email" required>
+          <label for="operator-password" data-operator-i18n="password">Password</label>
+          <input id="operator-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <label for="counter-select" data-operator-i18n="counterNumber">Counter number</label>
+          <select id="counter-select" name="counter" required>
+            <option value="" data-operator-i18n="selectCounter">Select a counter</option>
+            <option value="1" data-counter-number="1">Counter 1</option>
+            <option value="2" data-counter-number="2">Counter 2</option>
+            <option value="3" data-counter-number="3">Counter 3</option>
+            <option value="4" data-counter-number="4">Counter 4</option>
+          </select>
+          <fieldset id="login-task-selection" class="operator-task-selection" hidden>
+            <legend data-operator-i18n="chooseTasks">Choose your services</legend>
+            <p id="login-task-hint" class="operator-task-hint" data-operator-i18n="chooseFourTasks">Select exactly four services for this counter.</p>
+            <div id="login-task-options" class="operator-task-options"></div>
+            <p id="login-task-count" class="operator-task-count" aria-live="polite"></p>
+          </fieldset>
+          <button id="login-button" class="operator-primary-button" type="submit">
+            <span data-operator-i18n="openDashboard">Open dashboard</span><span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <p id="login-error" class="operator-login-error" role="status" hidden></p>
+        <p class="operator-login-note"><span class="live-dot" aria-hidden="true"></span><span data-operator-i18n="authNote">Password is securely managed by Firebase Authentication.</span></p>
+        <p class="operator-auth-links"><span data-operator-i18n="noOperatorAccount">New operator?</span> <a href="register-operator.html" data-operator-i18n="registerLink">Register here</a></p>
+      </section>
+      <footer class="operator-login-footer">ABANS <span>·</span> HERE FOR YOU</footer>
+    </main>
+
+    <div id="operator-dashboard" class="operator-app" hidden>
+      <header class="operator-topbar">
+        <a class="brand" href="index.html" aria-label="Abans queue management home">
+          <img class="brand-logo" src="assets/abans-logo-transparent.png" alt="Abans">
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-caption" data-operator-i18n="brandCaption">QUEUE MANAGEMENT</span>
+        </a>
+        <div class="operator-session">
+          <span id="operator-counter-chip" class="operator-counter-chip">Counter 1</span>
+          <span id="operator-name-label" class="operator-session-name"></span>
+          <a id="operator-history-link" class="operator-history-link" href="history.html" data-operator-i18n="history">History</a>
+          <label class="operator-language-picker operator-language-picker-dark">
+            <span data-operator-i18n="language">Language</span>
+            <select id="dashboard-language-select" aria-label="Language">
+              <option value="en">English</option>
+              <option value="si">සිංහල</option>
+              <option value="ta">தமிழ்</option>
+            </select>
+          </label>
+          <button id="operator-logout" class="operator-logout" type="button" data-operator-i18n="signOut">Sign out</button>
+        </div>
+      </header>
+
+      <main class="operator-main">
+        <section class="operator-welcome">
+          <div>
+            <p class="eyebrow" data-operator-i18n="liveQueue">LIVE QUEUE</p>
+            <h1 id="operator-greeting">Welcome</h1>
+            <p data-operator-i18n="dashboardIntro">Manage your assigned services and call the next eligible customer.</p>
+          </div>
+          <div class="operator-counter-status">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="operator-counter-status">Connecting…</span>
+          </div>
+        </section>
+
+        <section class="operator-summary" aria-label="Counter summary">
+          <article>
+            <span class="summary-label" data-operator-i18n="waitingInQueue">Waiting for your services</span>
+            <strong id="operator-waiting-count">0</strong>
+            <small data-operator-i18n="orderedByToken">Oldest eligible token first</small>
+          </article>
+          <article>
+            <span class="summary-label" data-operator-i18n="yourCounter">Your counter</span>
+            <strong id="operator-counter-number">01</strong>
+            <small id="operator-provider-summary"></small>
+          </article>
+          <article>
+            <span class="summary-label" data-operator-i18n="currentlyServing">Currently serving</span>
+            <strong id="operator-serving-number">—</strong>
+            <small id="operator-serving-description">No customer is being served</small>
+          </article>
+        </section>
+
+        <div id="operator-alert" class="operator-alert" role="status" aria-live="polite" hidden></div>
+
+        <section class="operator-services-panel">
+          <div class="operator-panel-heading">
+            <div>
+              <p class="eyebrow" data-operator-i18n="taskScope">Services handled here</p>
+              <h2 id="operator-tasks-heading" data-operator-i18n="taskScope">Services handled here</h2>
+            </div>
+            <span id="operator-task-count" class="operator-task-count">4 assigned tasks</span>
+          </div>
+          <div id="task-badges" class="task-badges"></div>
+        </section>
+
+        <section class="operator-work-grid">
+          <section class="operator-panel operator-serving-panel">
+            <div class="operator-panel-heading">
+              <div>
+                <p class="eyebrow" data-operator-i18n="currentCustomer">CURRENT CUSTOMER</p>
+                <h2 data-operator-i18n="currentlyServing">Currently serving</h2>
+              </div>
+              <span id="counter-status" class="status-pill status-loading">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span class="status-text" data-operator-i18n="connecting">Connecting…</span>
+              </span>
+            </div>
+            <div id="serving-card" class="serving-card">
+              <p class="empty-state-title" data-operator-i18n="emptyServing">Counter empty / available</p>
+              <p class="muted" data-operator-i18n="emptyServingHint">Call the next customer when you’re ready.</p>
+            </div>
+            <div class="operator-actions">
+              <button id="call-next-button" class="button button-primary" type="button" data-operator-i18n="callNext">Call next customer</button>
+              <button id="complete-button" class="button button-secondary" type="button" disabled data-operator-i18n="complete">Complete &amp; free counter</button>
+            </div>
+          </section>
+
+          <section class="operator-panel operator-queue-panel">
+            <div class="operator-panel-heading">
+              <div>
+                <p class="eyebrow" data-operator-i18n="liveQueue">LIVE QUEUE</p>
+                <h2 data-operator-i18n="waitingList">Waiting customers</h2>
+              </div>
+              <span id="waiting-count" class="count-badge">0 waiting</span>
+            </div>
+            <div id="waiting-list" class="waiting-list" aria-live="polite">
+              <p class="list-empty" data-operator-i18n="waitingLoading">Waiting customers are loading…</p>
+            </div>
+            <div class="operator-test-tools">
+              <button id="seed-button" class="button button-quiet" type="button">
+                <span aria-hidden="true">＋</span><span data-operator-i18n="seed">Add dummy waiting token</span>
+              </button>
+              <span data-operator-i18n="seedNote">Temporary testing helper</span>
+            </div>
+          </section>
+        </section>
+        <footer class="operator-footer">ABANS <span>·</span> <span data-operator-i18n="workspace">OPERATOR WORKSPACE</span></footer>
+      </main>
+    </div>
+    <script type="module" src="js/counter.js?v=operator-auth"></script>
+  </body>
+</html>

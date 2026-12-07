@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#201426">
+    <title>Live Queue Display | Abans</title>
+    <link rel="stylesheet" href="css/style.css?v=voice-announcements">
+  </head>
+  <body class="display-page">
+    <header class="display-header">
+      <a class="brand" href="index.html" aria-label="Abans live queue display">
+        <img class="brand-logo" src="assets/abans-logo-transparent.png" alt="Abans">
+        <span class="brand-divider" aria-hidden="true"></span>
+        <span class="brand-caption">LIVE QUEUE<br>DISPLAY</span>
+      </a>
+      <div class="display-header-tools">
+        <div class="display-live">
+          <span aria-hidden="true"></span>
+          <span data-display-i18n="live">LIVE</span>
+        </div>
+        <button id="display-voice-button" class="display-voice-button" type="button" aria-pressed="false">
+          Enable voice announcements
+        </button>
+        <span id="display-voice-status" class="display-voice-status" role="status" aria-live="polite" hidden></span>
+        <time id="display-clock" class="display-clock"></time>
+      </div>
+    </header>
+
+    <main class="display-board-main">
+      <section class="display-board-intro">
+        <p class="display-eyebrow" data-display-i18n="eyebrow">ABANS CUSTOMER SERVICE</p>
+        <h1 data-display-i18n="heading">Please proceed to your counter</h1>
+        <p class="display-board-subtitle" data-display-i18n="subtitle">Check your token number and counter below.</p>
+      </section>
+
+      <p id="display-connection" class="display-connection" role="status">
+        <span id="display-connection-message" data-display-i18n="connecting">Connecting to the live queue…</span>
+      </p>
+
+      <section class="display-board-layout">
+        <section class="display-counters-panel" aria-labelledby="display-counters-heading">
+          <div class="display-board-section-heading">
+            <div>
+              <p class="display-kicker">
+                <span data-display-i18n="pleaseProceed">PLEASE PROCEED</span>
+              </p>
+              <h2 id="display-counters-heading" data-display-i18n="nowServing">Now serving</h2>
+            </div>
+            <span class="display-counter-total" data-display-i18n="counterTotal">4 COUNTERS</span>
+          </div>
+          <div id="display-counters" class="display-counter-grid" aria-live="polite"></div>
+        </section>
+
+        <aside class="display-up-next-panel" aria-labelledby="display-up-next-heading">
+          <div class="display-board-section-heading">
+            <div>
+              <p class="display-kicker" data-display-i18n="getReady">GET READY</p>
+              <h2 id="display-up-next-heading" data-display-i18n="upNext">Up next</h2>
+            </div>
+          </div>
+          <div id="up-next-list" class="display-up-next-list" aria-live="polite"></div>
+          <div class="display-help">
+            <span aria-hidden="true">ℹ</span>
+            <p data-display-i18n="keepTicket">Please keep your ticket ready.</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="display-board-footer">
+      <span><i class="live-dot" aria-hidden="true"></i><span data-display-i18n="updatesAutomatically">Queue updates automatically</span></span>
+      <span data-display-i18n="thankYou">Thank you for choosing Abans</span>
+    </footer>
+    <script type="module" src="js/display.js?v=voice-announcements"></script>
+  </body>
+</html>
