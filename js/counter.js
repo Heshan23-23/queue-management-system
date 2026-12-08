@@ -19,7 +19,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js?v=operator-auth";
 import { COUNTERS, TASKS, getTaskName } from "./tasks-config.js?v=multilingual";
-import { OPERATOR_TRANSLATIONS } from "./operator-translations.js?v=counter-release-v1";
+import { OPERATOR_TRANSLATIONS } from "./operator-translations.js?v=operator-task-reassignment";
 
 const loginPanel = document.querySelector("#operator-login");
 const dashboard = document.querySelector("#operator-dashboard");
@@ -63,9 +63,6 @@ let unsubscribeWaiting;
 let unsubscribeOperatorProfile;
 let notificationTimeout;
 let heartbeatInterval;
-let taskSelectionRequest = 0;
-let loginTaskMode = "choose";
-let loginSavedTasks = [];
 
 function translate(key, values = {}) {
   const dictionary = OPERATOR_TRANSLATIONS[currentLanguage] ?? OPERATOR_TRANSLATIONS.en;
@@ -121,9 +118,7 @@ function renderLoginTaskSelection(selectedTasks = getSelectedLoginTasks()) {
   loginTaskSelection.hidden = !counter;
   if (!counter) return;
 
-  const selected = new Set(
-    loginTaskMode === "assigned" ? loginSavedTasks : selectedTasks
-  );
+  const selected = new Set(selectedTasks);
   loginTaskOptions.replaceChildren();
   TASKS.forEach((task) => {
     const label = document.createElement("label");
@@ -132,44 +127,18 @@ function renderLoginTaskSelection(selectedTasks = getSelectedLoginTasks()) {
     checkbox.type = "checkbox";
     checkbox.value = task.id;
     checkbox.checked = selected.has(task.id);
-    checkbox.disabled = loginTaskMode !== "choose";
     const name = createText("span", "", getTaskName(task.id, currentLanguage));
     label.append(checkbox, name);
     loginTaskOptions.append(label);
   });
 
-  if (loginTaskMode === "assigned") {
-    loginTaskHint.textContent = translate("counterOwnedByAccount");
-  } else {
-    loginTaskHint.textContent = translate("chooseFourTasks");
-  }
+  loginTaskHint.textContent = translate("chooseFourTasks");
   loginTaskCount.textContent = translate("selectedTasks", { count: selected.size });
 }
 
-async function refreshLoginTaskSelection() {
-  const counter = getCounterConfig(Number(counterSelect.value));
-  const request = ++taskSelectionRequest;
+function refreshLoginTaskSelection() {
   const previouslySelected = getSelectedLoginTasks();
-  loginTaskMode = "choose";
-  loginSavedTasks = [];
   renderLoginTaskSelection(previouslySelected);
-  if (!counter) return;
-
-  try {
-    const snapshot = await getDoc(doc(db, "publicCounterAssignments", counter.id));
-    if (request !== taskSelectionRequest) return;
-    const data = snapshot.exists() ? snapshot.data() : {};
-    if (snapshot.exists()) {
-      loginSavedTasks = Array.isArray(data.supportedTasks) ? data.supportedTasks : [];
-      loginTaskMode = "assigned";
-    }
-    renderLoginTaskSelection(previouslySelected);
-  } catch (error) {
-    if (request !== taskSelectionRequest) return;
-    console.error("Could not load counter service assignments.", error);
-    loginError.textContent = translate("loginError", { error: error.message });
-    loginError.hidden = false;
-  }
 }
 
 function createText(tagName, className, text) {
@@ -603,7 +572,7 @@ async function openDashboard(event) {
     loginError.hidden = false;
     return;
   }
-  if (loginTaskMode !== "assigned" && getSelectedLoginTasks().length !== 4) {
+  if (getSelectedLoginTasks().length !== 4) {
     loginError.textContent = translate("selectExactlyFour");
     loginError.hidden = false;
     return;
@@ -635,10 +604,7 @@ async function openDashboard(event) {
     const publicAssignmentRef = doc(db, "publicCounterAssignments", counter.id);
     const requestedTasks = getSelectedLoginTasks();
     const result = await runTransaction(db, async (transaction) => {
-      const [counterSnapshot, publicAssignmentSnapshot] = await Promise.all([
-        transaction.get(counterRef),
-        transaction.get(publicAssignmentRef)
-      ]);
+      const counterSnapshot = await transaction.get(counterRef);
       const existing = counterSnapshot.exists()
         ? counterSnapshot.data()
         : {
@@ -664,10 +630,7 @@ async function openDashboard(event) {
         staleSessionSnapshot = await transaction.get(staleSessionRef);
       }
 
-      const assignedTasks = publicAssignmentSnapshot.exists()
-        ? publicAssignmentSnapshot.data().supportedTasks
-        : requestedTasks;
-      const tasks = Array.isArray(assignedTasks) ? assignedTasks : [];
+      const tasks = requestedTasks;
       if (!Array.isArray(tasks) || tasks.length !== 4 ||
           new Set(tasks).size !== 4 || tasks.some((taskId) => !TASKS.some((task) => task.id === taskId))) {
         return { status: "invalid-tasks" };
@@ -799,6 +762,7 @@ async function signOutOperator() {
         operatorUid: deleteField(),
         operatorName: deleteField(),
         operatorNameKey: deleteField(),
+        supportedTasks: [],
         status: "free",
         currentToken: null,
         currentTask: null,
@@ -806,6 +770,7 @@ async function signOutOperator() {
         activeSessionId: deleteField(),
         activeSessionLastSeenAt: deleteField()
       });
+      transaction.delete(doc(db, "publicCounterAssignments", counter.id));
     });
     window.clearInterval(heartbeatInterval);
     unsubscribeCounter?.();

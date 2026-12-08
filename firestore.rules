@@ -287,13 +287,15 @@ service cloud.firestore {
             "status",
             "currentToken",
             "currentTask",
-            "currentTaskId"
+            "currentTaskId",
+            "supportedTasks"
           ]) &&
           request.resource.data.status == "free" &&
           request.resource.data.currentToken == null &&
           request.resource.data.currentTask == null &&
           request.resource.data.currentTaskId == null &&
-          request.resource.data.supportedTasks == resource.data.supportedTasks &&
+          request.resource.data.supportedTasks is list &&
+          request.resource.data.supportedTasks.size() == 0 &&
           !("activeSessionId" in request.resource.data) &&
           !("activeSessionLastSeenAt" in request.resource.data) &&
           getAfter(counterSessionPath(counterId, resource.data.activeSessionId)).data.status == "completed" &&
@@ -392,8 +394,16 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly(["counterNumber", "supportedTasks"]) &&
         counterIdMatchesNumber(counterId, request.resource.data.counterNumber) &&
         request.resource.data.supportedTasks is list;
-      allow delete: if isAdmin() &&
-        !("operatorUid" in getAfter(counterIdPath(counterId)).data);
+      allow delete: if (
+        isAdmin() &&
+        !("operatorUid" in getAfter(counterIdPath(counterId)).data)
+      ) || (
+        isRegisteredOperator() &&
+        get(counterIdPath(counterId)).data.operatorUid == request.auth.uid &&
+        !("operatorUid" in getAfter(counterIdPath(counterId)).data) &&
+        getAfter(counterIdPath(counterId)).data.supportedTasks is list &&
+        getAfter(counterIdPath(counterId)).data.supportedTasks.size() == 0
+      );
     }
 
     match /queue/{queueId} {
